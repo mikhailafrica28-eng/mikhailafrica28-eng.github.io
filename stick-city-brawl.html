@@ -44,6 +44,7 @@ p{margin:0;max-width:640px;font-weight:500;font-size:15px}
 .mode canvas{position:static;width:76px;height:100%;flex:none}.mode:active,.go:active,.sub:active{transform:translateY(3px)}
 .mode[aria-pressed=true]{border-color:#fff;transform:translateX(12px)}#p1{--a:#2f7bff}#p2{--a:#ea2c43}
 #tools{position:absolute;right:16px;top:10px;display:flex}#tools>*{margin-left:8px;min-height:40px;padding:0 12px;font-size:14px;border-radius:12px;background:rgba(27,16,54,.82);border-color:rgba(255,255,255,.35);display:flex;align-items:center;color:#fff;text-decoration:none;font-weight:600}
+#score{font-size:22px;font-weight:800;color:#ffd23e;white-space:pre}
 #ask{position:absolute;right:16px;bottom:14px;padding:10px 16px;border-radius:14px;background:rgba(27,16,54,.82);font-weight:700}
 #opt{position:absolute;right:16px;top:60px;width:min(37vw,290px);padding:10px 14px 14px;border-radius:20px;background:rgba(27,16,54,.93);border:3px solid var(--a);text-align:center;animation:in .28s cubic-bezier(.2,1.5,.4,1)}#opt[hidden]{display:none}#opt.one{--a:#2f7bff}#opt.two{--a:#ea2c43}
 #opt h2{font-size:min(7.5vh,26px)}#opt>*+*{margin-top:min(2.4vh,9px)}#opt p{font-size:14px;margin-bottom:3px}#opt .seg{background:#120a2b}#opt .seg button{flex:1;padding:0 4px;min-height:42px;font-size:15px}
@@ -92,7 +93,8 @@ p{margin:0;max-width:640px;font-weight:500;font-size:15px}
 </div>
 <div class="panel" id="stop" hidden>
 <h2 id="stopT">Paused</h2>
-<div class="row"><button class="go" id="resume">Carry on</button><button class="alt" id="gear">Change weapons</button><button class="alt" id="quit">Menu</button></div>
+<p id="score"></p>
+<div class="row"><button class="go" id="resume">Carry on</button><button class="alt" id="gear">Change weapons</button><button class="alt" id="quit">Stop playing</button></div>
 <div class="row"><button class="alt t-sound"></button><button class="alt t-music"></button></div>
 </div>
 <script>
@@ -775,9 +777,7 @@ function step(){
   shake*=.87;
   if(state==='count'){timer--;ear=null;if(timer===34)snd('go');if(timer===90)snd('tick');banner=timer>35?'Round '+round:'Fight!';if(timer<=0){state='fight';banner=''}}
   if(state==='ko'&&--timer<=0){
-    const w=wins.findIndex(n=>n>=2);
-    if(w>=0){state='over';open(set.mode===2?(w?'Red wins!':'Blue wins!'):w?'Computer wins':'You win!',true)}
-    else{round++;begin()}
+    state='over';const w=F[0].hp>0?0:1;open(set.mode===2?'Player '+(w+1)+' wins!':w?'Computer wins':'You win!',true,set.mode===2||!w);   // rounds go on until the players stop
   }
 }
 function world(i){M=MAPS[i];COLS=M.c;W=COLS*CELL;GRAV=M.grav||.55;ROWS=M.rows||20;tiles={};layers()}
@@ -977,7 +977,7 @@ function hud(){
     const x=i?vw-16-w:16,bar=(y,h,v,c)=>{g.fillStyle=c;g.fillRect(i?x:x+w*(1-v),y,w*v,h)};
     g.fillStyle='#2b1b4d';g.fillRect(x-3,11,w+6,30);bar(14,16,f.show/100,'#fff');bar(14,16,f.hp/100,f.c);bar(14,5,f.hp/100,'rgba(255,255,255,.3)');bar(33,5,f.meter/100,'#ffd23e');
     g.textAlign=i?'right':'left';word((set.mode===2?'Player '+(i+1):i?'Computer':'You')+' · '+f.W.n,i?vw-16:16,60,15,'#fff');
-    for(let n=0;n<2;n++){g.fillStyle=n<wins[i]?'#ffd23e':'rgba(43,27,77,.6)';g.beginPath();g.arc((i?x+8+n*20:x+w-8-n*20),54,7,0,7);g.fill()}
+g.textAlign=i?'left':'right';word(String(wins[i]),i?x+2:x+w-2,64,24,'#ffd23e');
   });
   g.textAlign='center';if(banner&&state!=='over')word(banner,vw/2,vh*.42,Math.min(vh*.2,84),'#ffd23e');
   if(state==='over')return;
@@ -1021,10 +1021,13 @@ const NAME=i=>set.mode===2?'Player '+(i+1):i?'Computer':'You';
 // Menus take on player one's colour
 function theme(){const c=INKS[set.look[0].c],r=document.documentElement.style;r.setProperty('--deep',mix(c,'#17102b',.8));r.setProperty('--card',mix(c,'#17102b',.6));r.setProperty('--edge',mix(c,'#ffffff',.25))}
 function free(){for(const s of stick){s.id=null;s.x=s.y=0}}
-function open(t,end){free();ended=!!end;paused=!end;$('stopT').textContent=t;$('resume').textContent=end?'Rematch':'Carry on';show('stop');if(end)snd('win')}
-function start(){audio();free();round=1;wins=[0,0];paused=false;picks=set.w.map(w=>w===ANY?Math.floor(Math.random()*WP.length):w);const m=set.map===ANY?roll(MAPS.length,MAPS.indexOf(M)):set.map;if(M!==MAPS[m])world(m);show('');begin()}
+let match=false; // true from the first round until the players stop
+function open(t,end,cheer){free();ended=!!end;paused=!end;$('stopT').textContent=t;$('score').textContent=NAME(0)+' '+wins[0]+'  –  '+wins[1]+' '+NAME(1);$('resume').textContent=end?'Next round':'Carry on';show('stop');if(cheer)snd('win')}
+function pick(){picks=set.w.map(w=>w===ANY?roll(WP.length):w)}
+function next(){free();if(ended)round++;ended=false;pick();paused=false;show('');begin()}
+function start(){audio();match=true;ended=false;free();round=1;wins=[0,0];paused=false;pick();const m=set.map===ANY?roll(MAPS.length,MAPS.indexOf(M)):set.map;if(M!==MAPS[m])world(m);show('');begin()}
 let sel=0; // which options are open: 0 none yet, 1 one player, 2 two players
-function menu(keep){paused=false;free();banner='';if(keep!==true)sel=0;field(set.w.map((w,i)=>w===ANY?Math.floor(Math.random()*WP.length):w));state='demo';show('menu');options()}
+function menu(keep){match=false;paused=false;free();banner='';if(keep!==true)sel=0;field(set.w.map((w,i)=>w===ANY?Math.floor(Math.random()*WP.length):w));state='demo';show('menu');options()}
 function options(){
   $('p1').setAttribute('aria-pressed',sel===1);$('p2').setAttribute('aria-pressed',sel===2);$('opt').hidden=!sel;$('ask').hidden=!!sel;if(!sel)return;
   $('optT').textContent=sel===1?'How tough?':'Ready to fight?';$('diff').hidden=sel!==1;$('opt').className=sel===1?'one':'two';
@@ -1040,7 +1043,7 @@ function arm(i){ // weapon screen for player i
   who=i;const k=set.w[i];
   $('weapT').textContent=set.mode===2?'Player '+(i+1)+', pick a weapon':i?'Pick the computer’s weapon':'Pick your weapon';
   [...$('weapc').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===k));
-  $('info').innerHTML=k===ANY?'A random weapon every match.':HOW[k]+'. <b>'+WP[k].sp+':</b> '+WP[k].d;$('weapN').textContent=i?'Done':'Next';show('weap');
+  $('info').innerHTML=k===ANY?'A random weapon every round.':HOW[k]+'. <b>'+WP[k].sp+':</b> '+WP[k].d;$('weapN').textContent=i?(match?'Fight':'Done'):'Next';show('weap');
 }
 const cards=(id,n,h)=>{$(id).innerHTML=n.map((t,i)=>'<button data-v="'+t[0]+'"><canvas></canvas>'+t[1]+'</button>').join('');return[...$(id).querySelectorAll('canvas')]};
 cards('weapc',WP.map((w,i)=>[i,w.n]).concat([[ANY,'Surprise me']])).forEach((c,k)=>paint(c,90,38,x=>{if(k<WP.length)icon(x,k,45,19,33);else word('?',45,30,30,'#ffd23e')}));
@@ -1048,11 +1051,10 @@ cards('mapc',MAPS.map((m,i)=>[i,m.n+' <small>'+m.z+'</small>']).concat([[ANY,'Su
 $('weapc').onclick=e=>{const b=e.target.closest('button');if(b){set.w[who]=+b.dataset.v;save();arm(who)}};
 const pickMap=()=>{show('maps');[...$('mapc').children].forEach((b,k)=>b.setAttribute('aria-pressed',+b.dataset.v===set.map))};
 $('mapc').onclick=e=>{const b=e.target.closest('button');if(b){set.map=+b.dataset.v;save();if(set.map!==ANY)world(set.map);field(picks);pickMap()}};
-$('weapN').onclick=()=>who?menu(true):arm(1);$('weapB').onclick=()=>who?arm(0):menu(true);$('mapB').onclick=()=>menu(true);$('go').onclick=start;
+$('weapN').onclick=()=>who?(match?next():menu(true)):arm(1);$('weapB').onclick=()=>who?arm(0):match?show('stop'):menu(true);$('mapB').onclick=()=>menu(true);$('go').onclick=start;
 $('play').onclick=pickMap;$('arms').onclick=()=>arm(0);$('quit').onclick=()=>menu();$('help').onclick=()=>show('how');$('howB').onclick=()=>show('menu');$('pause').onclick=()=>open('Paused');
-const leave=()=>{state='menu';paused=false;banner='';field(picks)};
-$('gear').onclick=()=>{leave();sel=set.mode;arm(0)};
-$('resume').onclick=()=>{if(ended)start();else{paused=false;show('')}};
+$('gear').onclick=()=>arm(0);
+$('resume').onclick=()=>{if(ended)next();else{paused=false;show('')}};
 // ----- Dressing room -----
 const SETS={c:['Colour',INKS],h:['Hat',HATS],m:['Mask',MASKS],b:['Back',BACKS]};
 function dress(){
