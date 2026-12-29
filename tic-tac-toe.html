@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic tac toe</title>
+<meta name="claude:search" content="A tic tac toe game for the phone, also called noughts and crosses or XO. Play against the computer at three levels, or pass the phone between two players. Chunky coral crosses and yellow rings sit on a deep teal wooden-toy style board, with a running score and undo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#0f766e;--deep:#0a5750;--cell:#f4fffb;--ink:#fff;--dark:#083a36;--x:#f0503c;--o:#ffc02e}
+:root[data-theme=dark]{--bg:#0a4642;--deep:#052b28;--cell:#d9ece7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a4642;--deep:#052b28;--cell:#d9ece7}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;color-scheme:dark;overflow-x:clip}
+main{min-height:100%;width:min(100% - 32px,440px);margin:auto;padding:10px 0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html" style="color:inherit;font-size:15px;align-self:flex-start;min-height:32px">All games</a>
+<style>
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:700;text-align:center}
+.seg{display:flex;background:var(--deep);border-radius:16px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;background:none;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--cell);color:var(--dark);font-weight:600}
+#score{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+#score span{display:block;font-size:15px}
+#score b{font-size:30px;line-height:1.1;font-weight:700}
+#status{margin:0;text-align:center;font-size:22px;font-weight:600;min-height:1.4em}
+</style>
+<h1>Tic tac toe</h1>
+<div class="seg" id="mode" role="group" aria-label="Players"><button id="m1" data-v="1">Vs computer</button><button id="m2" data-v="2">Two players</button></div>
+<div class="seg" id="level" role="group" aria-label="Difficulty"><button id="l0" data-v="0">Easy</button><button id="l1" data-v="1">Medium</button><button id="l2" data-v="2">Hard</button></div>
+<div id="score"><div><span id="nx">You (X)</span><b id="sx">0</b></div><div><span>Draws</span><b id="sd">0</b></div><div><span id="no">Computer (O)</span><b id="so">0</b></div></div>
+<p id="status" role="status">Your turn</p>
+<style>
+#board{width:min(100%,max(250px,100vh - 372px));width:min(100%,max(250px,100dvh - 372px));align-self:center;aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:10px;padding:14px;background:var(--deep);border-radius:32px;box-shadow:0 10px 0 #0003}
+#board button{background:var(--cell);border-radius:20px;padding:16%;box-shadow:inset 0 -7px 0 #083a3626;display:grid}
+#board svg{width:100%;height:100%;overflow:visible;fill:none;stroke-width:20;stroke-linecap:round;animation:pop .22s ease-out}
+#board .dim{opacity:.4}
+#board .win{background:#fff;box-shadow:0 0 0 5px #fff}
+@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.12)}}
+@supports not (aspect-ratio:1){main>*+*{margin-top:8px}.row button+button{margin-left:10px}}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;padding:0 6px;line-height:1.1;min-height:52px;border-radius:16px;font-weight:600;background:var(--deep)}
+.row #new{flex:2;background:var(--o);color:var(--dark)}
+.row button:disabled{opacity:.5;cursor:default}
+</style>
+<div id="board" role="group" aria-label="Board"></div>
+<div class="row"><button id="undo">Undo</button><button id="new">New round</button><button id="reset">Reset score</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='ttt1';
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const ART={
+ X:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M16 21 84 89M84 21 16 89" stroke="#a92c1d"/><path d="M16 14 84 82M84 14 16 82" stroke="#f0503c"/></svg>',
+ O:'<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="55" r="36" stroke="#b97800"/><circle cx="50" cy="48" r="36" stroke="#ffc02e"/></svg>'};
+const fresh=()=>({mode:1,level:1,first:'X',moves:[],counted:false,score:{X:0,O:0,D:0}});
+let s=fresh(), timer=0;
+const other=p=>p==='X'?'O':'X';
+const cells=()=>{const b=Array(9).fill('');let p=s.first;for(const m of s.moves){b[m]=p;p=other(p)}return b};
+const turn=()=>s.moves.length%2?other(s.first):s.first;
+const line=b=>LINES.find(([a,c,d])=>b[a]&&b[a]===b[c]&&b[a]===b[d]);
+const open=b=>b.flatMap((v,i)=>v?[]:[i]);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Perfect play: score every reply, preferring quicker wins.
+function rate(b,p,d){
+ if(line(b))return p==='O'?d-10:10-d;
+ const o=open(b);if(!o.length)return 0;
+ const r=o.map(i=>{b[i]=p;const v=rate(b,other(p),d+1);b[i]='';return v});
+ return p==='O'?Math.max(...r):Math.min(...r);
+}
+function choose(b,level){
+ const o=open(b);
+ if(level===0)return pick(o);
+ if(level===1){
+  for(const p of['O','X'])for(const i of o){b[i]=p;const w=line(b);b[i]='';if(w)return i}
+  return pick(o);
+ }
+ const r=o.map(i=>{b[i]='O';const v=rate(b,'X',1);b[i]='';return v}),best=Math.max(...r);
+ return pick(o.filter((_,k)=>r[k]===best));
+}
+$('board').innerHTML=Array.from({length:9},(_,i)=>`<button id="c${i}"></button>`).join('');
+let shown=Array(9).fill('');
+function draw(){
+ const b=cells(),w=line(b),over=w||s.moves.length===9,p=turn(),solo=s.mode===1;
+ b.forEach((v,i)=>{const c=$('c'+i);
+  if(shown[i]!==v)c.innerHTML=ART[v]||'';
+  c.className=w?(w.includes(i)?'win':'dim'):'';
+  c.setAttribute('aria-label',`Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${v||'empty'}`)});
+ shown=b;
+ $('status').textContent=w?(solo?(b[w[0]]==='X'?'You win!':'Computer wins'):`${b[w[0]]} wins!`):over?'It’s a draw':solo?(p==='X'?'Your turn':'Computer is thinking'):`${p}’s turn`;
+ $('nx').textContent=solo?'You (X)':'Player X';$('no').textContent=solo?'Computer (O)':'Player O';
+ $('sx').textContent=s.score.X;$('so').textContent=s.score.O;$('sd').textContent=s.score.D;
+ for(const [g,k] of[['mode','mode'],['level','level']])for(const q of $(g).children)q.setAttribute('aria-pressed',+q.dataset.v===s[k]);
+ $('level').hidden=!solo;$('level').style.display=solo?'':'none';
+ $('undo').disabled=!!over||!s.moves.some((_,i)=>!solo||(i%2?other(s.first):s.first)==='X');
+ $('new').textContent=over?'Play again':'New round';
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+function step(){
+ clearTimeout(timer);
+ const b=cells(),w=line(b),over=w||s.moves.length===9;
+ if(over&&!s.counted){s.counted=true;s.score[w?b[w[0]]:'D']++}
+ draw();save();
+ if(!over&&s.mode===1&&turn()==='O')timer=setTimeout(()=>{s.moves.push(choose(cells(),s.level));step()},500);
+}
+function round(swap){s.first=swap?other(s.first):'X';s.moves=[];s.counted=false;step()}
+$('board').addEventListener('click',e=>{
+ const c=e.target.closest('button');if(!c)return;
+ const i=+c.id.slice(1),b=cells();
+ if(b[i]||line(b)||(s.mode===1&&turn()==='O'))return;
+ s.moves.push(i);step();
+});
+$('mode').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||+q.dataset.v===s.mode)return;s.mode=+q.dataset.v;s.score={X:0,O:0,D:0};round()});
+$('level').addEventListener('click',e=>{const q=e.target.closest('button');if(!q||+q.dataset.v===s.level)return;s.level=+q.dataset.v;s.score={X:0,O:0,D:0};round()});
+$('new').addEventListener('click',()=>round(s.counted));
+$('reset').addEventListener('click',()=>{s.score={X:0,O:0,D:0};draw();save()});
+$('undo').addEventListener('click',()=>{
+ if(s.counted||!s.moves.length)return;
+ s.moves.pop();
+ if(s.mode===1)while(s.moves.length&&turn()!=='X')s.moves.pop();
+ step();
+});
+function start(d){
+ let v=d&&d.moves?d:null;
+ if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(v&&Array.isArray(v.moves)&&v.score)s={...fresh(),...v};
+ step();
+}
+const hot=(window.claude||{}).hot||{};
+if(hot.snapshot)hot.snapshot(()=>s);
+if(hot.ready)hot.ready(start);else start(hot.data);
+// Older browsers have no aspect-ratio: keep the board square by script.
+if(!CSS.supports('aspect-ratio','1')){const sq=()=>{$('board').style.height=$('board').offsetWidth+'px'};sq();addEventListener('resize',sq)}
+}
+</script>
+</body>
+</html>
