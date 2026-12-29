@@ -1045,6 +1045,48 @@ function frame(t){
 }
 if(!MAPS[set.map])set.map=1;
 addEventListener('resize',size);world(set.map);size();marks();menu();requestAnimationFrame(frame);
+
+// ===== Studio intro, shared by every game: the controller drops in, then the name. Tap to skip. =====
+function studioIntro(o){
+  const NAME="Daku’s Games",SPLIT=6,END=3.5,PI=Math.PI,D='#1a1038',cv=document.createElement('canvas'),g=cv.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
+  cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:8;touch-action:none';document.body.appendChild(cv);
+  let t=0,then=0,done=false,W,H,R;const cue={},bits=[];
+  const once=(k,at,f)=>{if(t>=at&&!cue[k]){cue[k]=1;f()}},spring=u=>u<=0?0:u>=1?1:1-Math.pow(2,-9*u)*Math.sin((u*9-.75)*2.09);
+  const size=()=>{R=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*R;cv.height=H*R};size();addEventListener('resize',size);
+  const ink=(c,w)=>{g.lineWidth=w||8;g.strokeStyle=D;g.stroke();g.fillStyle=c;g.fill()},dot=(x,y,r,c,w)=>{g.beginPath();g.arc(x,y,r,0,7);ink(c,w)};
+  function pad(sq,wink,press){ // about 250 wide, standing on y = 0
+    g.save();g.scale(1+sq*.22,1-sq*.3);g.lineJoin=g.lineCap='round';
+    for(const s of[-1,1]){g.beginPath();g.moveTo(s*50,-126);g.quadraticCurveTo(s*56,-146,s*76,-143);g.quadraticCurveTo(s*96,-140,s*98,-120);g.closePath();ink('#e59a1c')}
+    g.beginPath();g.moveTo(-76,-130);g.quadraticCurveTo(0,-120,76,-130);g.bezierCurveTo(118,-134,142,-34,120,-8);g.bezierCurveTo(104,10,82,-4,64,-34);g.quadraticCurveTo(0,-42,-64,-34);g.bezierCurveTo(-82,-4,-104,10,-120,-8);g.bezierCurveTo(-142,-34,-118,-134,-76,-130);g.closePath();ink('#ffc02e',9);
+    g.fillStyle='rgba(255,255,255,.4)';g.beginPath();g.moveTo(-104,-78);g.quadraticCurveTo(-100,-116,-74,-118);g.lineTo(-68,-109);g.quadraticCurveTo(-90,-106,-94,-76);g.fill();
+    g.beginPath();for(const [x,y] of[[-7,-22],[7,-22],[7,-7],[22,-7],[22,7],[7,7],[7,22],[-7,22],[-7,7],[-22,7],[-22,-7],[-7,-7]])g.lineTo(x-78,y-76);g.closePath();ink('#5b3f9e',6);
+    [[0,-20,'#ff3b4e'],[20,0,'#2f7bff'],[0,20,'#25b36a'],[-20,0,'#ff7a1f']].forEach(([x,y,c],i)=>dot(78+x,-76+y+(press===i?2:0),press===i?8:10,c,5));
+    for(const s of[-1,1]){const x=s*20;if(wink&&s>0){g.strokeStyle=D;g.lineWidth=7;g.beginPath();g.moveTo(x-11,-88);g.quadraticCurveTo(x,-77,x+11,-88);g.stroke()}else{g.beginPath();g.ellipse(x,-88,12,17,0,0,7);ink('#fff',5);g.fillStyle=D;g.beginPath();g.arc(x+3,-85,6.5,0,7);g.fill()}}
+    g.fillStyle=D;g.beginPath();g.moveTo(-15,-64);g.quadraticCurveTo(0,-59,15,-64);g.quadraticCurveTo(11,-45,0,-45);g.quadraticCurveTo(-11,-45,-15,-64);g.fill();g.fillStyle='#ff7a6b';g.beginPath();g.ellipse(0,-50,6,3.5,0,0,7);g.fill();g.restore();
+  }
+  function paint(){
+    const u=Math.min(H/360,W/400),cx=W/2,land=.5,base=H/2+43*u,far=Math.max(W,H)*1.2;g.setTransform(R,0,0,R,0,0);
+    g.fillStyle='#4a2f9c';g.fillRect(0,0,W,H);g.fillStyle='#5a3db3';for(let i=0;i<16;i++){const a=i*.3927+t*.12;g.beginPath();g.moveTo(cx,base-70*u);g.lineTo(cx+Math.cos(a)*far,base-70*u+Math.sin(a)*far);g.lineTo(cx+Math.cos(a+.19)*far,base-70*u+Math.sin(a+.19)*far);g.fill()}
+    const f=clamp((t-.12)/(land-.12),0,1),y=base-(1-f*f)*(base+200*u),a=t-land,sq=a<0?-.25*f:Math.exp(-a*5.5)*Math.cos(a*17),hop=t>1.75&&t<2.15?Math.sin((t-1.75)/.4*PI)*26*u:0,j=a>0&&a<.3?(1-a/.3)*7*u:0;
+    g.save();g.translate(rnd(-j,j),rnd(-j,j));g.fillStyle='rgba(15,6,40,.4)';g.beginPath();g.ellipse(cx,base+5*u,(40+82*f-hop*.8)*u,9*u,0,0,7);g.fill();
+    once('land',land,()=>{o.sound('boom');for(let i=0;i<26;i++)bits.push({x:cx+rnd(-90,90)*u,y:base-rnd(0,60)*u,vx:rnd(-340,340)*u,vy:rnd(-520,-150)*u,c:['#ff3b4e','#2f7bff','#25b36a','#ffd23e'][i%4],r:rnd(4,8)*u,k:i%3,a:rnd(0,6)})});
+    for(const c of bits){g.save();g.translate(c.x,c.y);g.rotate(c.a);g.beginPath();if(c.k===0)g.arc(0,0,c.r,0,7);else if(c.k===1)g.rect(-c.r,-c.r,c.r*2,c.r*2);else{g.moveTo(0,-c.r*1.2);g.lineTo(c.r*1.1,c.r);g.lineTo(-c.r*1.1,c.r);g.closePath()}ink(c.c,4*u);g.restore()}
+    g.save();g.translate(cx,y-hop);g.scale(u,u);pad(sq,t>1.85&&t<2.7,t>1&&t<1.7?Math.floor(t*9)%4:-1);g.restore();
+    const s=Math.min(66*u,W*.125);g.font='900 '+s+'px system-ui,sans-serif';g.textAlign='left';g.lineJoin='round';let x=cx-g.measureText(NAME).width/2;once('name',.95,()=>o.sound('jingle'));
+    [...NAME].forEach((ch,i)=>{const w=g.measureText(ch).width,z=spring(clamp((t-.95-i*.045)/.55,0,1));if(z>0){g.save();g.translate(x+w/2,base+90*u);g.scale(z,z);g.rotate((i%2?1:-1)*.045);g.lineWidth=s*.22;g.strokeStyle=D;g.strokeText(ch,-w/2,0);g.fillStyle=i<SPLIT?'#ffd23e':'#fff';g.fillText(ch,-w/2,0);g.restore()}x+=w});
+    g.restore();if(t>END-.35){cv.style.opacity=clamp((END-t)/.35,0,1)}
+  }
+  const quit=()=>{if(done)return;done=true;removeEventListener('resize',size);cv.remove();o.done()};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();if(o.tap)o.tap();setTimeout(quit,350);cv.style.transition='opacity .25s';cv.style.opacity=0});
+  requestAnimationFrame(function play(n){
+    if(done)return;requestAnimationFrame(play);const dt=Math.min(.05,(n-then)/1000||0);then=n;if(document.hidden||(o.wait&&o.wait()))return;
+    t+=dt;for(const c of bits){c.vy+=1500*Math.min(H/360,W/400)*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=dt*7}if(t>=END)quit();else paint();
+  });
+}
+
+SFX.jingle=[T(.17,.16,392,392,0,'triangle'),T(.17,.16,523,523,.13,'triangle'),T(.17,.16,659,659,.26,'triangle'),T(.2,.6,784,784,.39,'triangle'),T(.1,.6,523,523,.39,'triangle')];
+state='intro';paused=true;audio();
+studioIntro({sound(k){if(ac&&ac.state==='running'){lastSnd[k]=-99;snd(k)}},tap:audio,wait(){const k=$('turn');return!!k&&getComputedStyle(k).display!=='none'},done(){paused=false;menu()}});
 </script>
 <style>#turn{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:9;background:#24164a;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#turn>*+*{margin-top:16px}#turn i{width:92px;height:52px;border:5px solid #ffd23e;border-radius:11px}#home{position:fixed;left:12px;top:10px;color:#fff;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:none}@media(orientation:portrait) and (max-width:700px){#turn{display:flex}}</style>
 <div id="turn"><i></i><h2>Turn your phone sideways</h2><p>If the screen doesn't turn, switch on auto-rotate.</p><button class="go" id="full">Full screen</button></div>
