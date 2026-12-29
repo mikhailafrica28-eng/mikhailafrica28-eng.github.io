@@ -143,7 +143,7 @@ if(!CSS.supports('aspect-ratio','1')){const sq=()=>{$('board').style.height=$('b
 function studioIntro(o){
   const NAME="Daku’s Games",SPLIT=6,END=3.5,PI=Math.PI,D='#1a1038',cv=document.createElement('canvas'),g=cv.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
   cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:8;touch-action:none';document.body.appendChild(cv);
-  let t=0,then=0,done=false,W,H,R;const cue={},bits=[];
+  let t=0,held=0,then=0,done=false,W,H,R;const cue={},bits=[];
   const once=(k,at,f)=>{if(t>=at&&!cue[k]){cue[k]=1;f()}},spring=u=>u<=0?0:u>=1?1:1-Math.pow(2,-9*u)*Math.sin((u*9-.75)*2.09);
   const size=()=>{R=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*R;cv.height=H*R};size();addEventListener('resize',size);
   const ink=(c,w)=>{g.lineWidth=w||8;g.strokeStyle=D;g.stroke();g.fillStyle=c;g.fill()},dot=(x,y,r,c,w)=>{g.beginPath();g.arc(x,y,r,0,7);ink(c,w)};
@@ -172,14 +172,14 @@ function studioIntro(o){
   const quit=()=>{if(done)return;done=true;removeEventListener('resize',size);cv.remove();o.done()};
   cv.addEventListener('pointerdown',e=>{e.preventDefault();if(o.tap)o.tap();setTimeout(quit,350);cv.style.transition='opacity .25s';cv.style.opacity=0});
   requestAnimationFrame(function play(n){
-    if(done)return;requestAnimationFrame(play);const dt=Math.min(.05,(n-then)/1000||0);then=n;if(document.hidden||(o.wait&&o.wait()))return;
+    if(done)return;requestAnimationFrame(play);const dt=Math.min(.05,(n-then)/1000||0);then=n;if(document.hidden||(o.wait&&o.wait()))return;if(!t&&o.ready&&!o.ready()&&(held+=dt)<.8)return;
     t+=dt;for(const c of bits){c.vy+=1500*Math.min(H/360,W/400)*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=dt*7}if(t>=END)quit();else paint();
   });
 }
 { // a small synth for the intro
 let ac;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
 const note=(v,d,a,b,at,w)=>{const t=ac.currentTime+at,o=ac.createOscillator(),e=ac.createGain();o.type=w;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);e.gain.setValueAtTime(v,t);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e);e.connect(ac.destination);o.start(t);o.stop(t+d)};
-studioIntro({sound(k){if(!ac||ac.state!=='running')return;if(k==='boom')note(.6,.4,120,32,0,'sine');else [392,523,659,784].forEach((f,i)=>note(.16,i>2?.6:.16,f,f,i*.13,'triangle'))},done(){if(ac)ac.close()}});
+studioIntro({ready:()=>!ac||ac.state==='running',sound(k){if(!ac||ac.state!=='running')return;if(k==='boom')note(.6,.4,120,32,0,'sine');else [392,523,659,784].forEach((f,i)=>note(.16,i>2?.6:.16,f,f,i*.13,'triangle'))},done(){if(ac)ac.close()}});
 }
 </script>
 </body>

@@ -164,7 +164,7 @@ const MAPS=[
   k:[{c:'#8b93a8',d:'#585f75',w:'#ffd76b',s:'stone'},{c:'#6f7890',d:'#454c62',w:'#ffd76b',s:'brick'},{c:'#8f5a3c',d:'#5c3621',w:'#ffd76b',s:'wood'}],t:[[2,5,14,0],[7,10,6,1],[17,5,12,0],[27,7,6,2,'a'],[47,5,3,0],[63,7,6,2,'a'],[75,5,12,0],[80,12,6,1],[92,5,15,0]]}];
 
 // ===== Sound: every effect is built from layers of tones and noise =====
-let ac,noise,out,wet,ear=null;
+let opening=false,ac,noise,out,wet,ear=null;
 function audio(){
   if(!ac)try{
     ac=new (window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -191,7 +191,7 @@ const SFX={
  ko:[T(.6,.9,170,28,0,'sawtooth'),N(.5,.8,1600,50),T(.3,1.2,55,30)],win:[T(.14,.16,523,523,0,'triangle'),T(.14,.16,659,659,.14,'triangle'),T(.14,.16,784,784,.28,'triangle'),T(.17,.5,1047,1047,.42,'triangle')]};
 const lastSnd={};
 function snd(k,q){
-  if(!ac||!set.sound||(MENU()&&k!=='click')||(k!=='click'&&tick-(lastSnd[k]||-99)<4))return;lastSnd[k]=tick;
+  if(!ac||!set.sound||(MENU()&&k!=='click'&&!opening)||(k!=='click'&&tick-(lastSnd[k]||-99)<4))return;lastSnd[k]=tick;
   const t0=ac.currentTime,v=rnd(.92,1.09)*(q||1);let bus=ac.createGain();bus.connect(out);bus.connect(wet);
   if(ear!=null&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp((ear-cam.x)/1100,-.7,.7);p.connect(bus);bus=p}
   for(const [y,vol,d,a,b,del,x] of SFX[k]){
@@ -1081,7 +1081,7 @@ addEventListener('resize',size);world(set.map);size();marks();menu();requestAnim
 function studioIntro(o){
   const NAME="Daku’s Games",SPLIT=6,END=3.5,PI=Math.PI,D='#1a1038',cv=document.createElement('canvas'),g=cv.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
   cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:8;touch-action:none';document.body.appendChild(cv);
-  let t=0,then=0,done=false,W,H,R;const cue={},bits=[];
+  let t=0,held=0,then=0,done=false,W,H,R;const cue={},bits=[];
   const once=(k,at,f)=>{if(t>=at&&!cue[k]){cue[k]=1;f()}},spring=u=>u<=0?0:u>=1?1:1-Math.pow(2,-9*u)*Math.sin((u*9-.75)*2.09);
   const size=()=>{R=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*R;cv.height=H*R};size();addEventListener('resize',size);
   const ink=(c,w)=>{g.lineWidth=w||8;g.strokeStyle=D;g.stroke();g.fillStyle=c;g.fill()},dot=(x,y,r,c,w)=>{g.beginPath();g.arc(x,y,r,0,7);ink(c,w)};
@@ -1110,14 +1110,14 @@ function studioIntro(o){
   const quit=()=>{if(done)return;done=true;removeEventListener('resize',size);cv.remove();o.done()};
   cv.addEventListener('pointerdown',e=>{e.preventDefault();if(o.tap)o.tap();setTimeout(quit,350);cv.style.transition='opacity .25s';cv.style.opacity=0});
   requestAnimationFrame(function play(n){
-    if(done)return;requestAnimationFrame(play);const dt=Math.min(.05,(n-then)/1000||0);then=n;if(document.hidden||(o.wait&&o.wait()))return;
+    if(done)return;requestAnimationFrame(play);const dt=Math.min(.05,(n-then)/1000||0);then=n;if(document.hidden||(o.wait&&o.wait()))return;if(!t&&o.ready&&!o.ready()&&(held+=dt)<.8)return;
     t+=dt;for(const c of bits){c.vy+=1500*Math.min(H/360,W/400)*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=dt*7}if(t>=END)quit();else paint();
   });
 }
 
 SFX.jingle=[T(.17,.16,392,392,0,'triangle'),T(.17,.16,523,523,.13,'triangle'),T(.17,.16,659,659,.26,'triangle'),T(.2,.6,784,784,.39,'triangle'),T(.1,.6,523,523,.39,'triangle')];
-paused=true;audio();
-studioIntro({sound(k){if(ac&&ac.state==='running'){lastSnd[k]=-99;snd(k)}},tap:audio,wait(){const k=$('turn');return!!k&&getComputedStyle(k).display!=='none'},done(){paused=false}});
+paused=true;opening=true;audio();
+studioIntro({sound(k){if(ac&&ac.state==='running'){lastSnd[k]=-99;snd(k)}},tap:audio,ready:()=>!ac||!set.sound||ac.state==='running',wait(){const k=$('turn');return!!k&&getComputedStyle(k).display!=='none'},done(){paused=false;opening=false}});
 </script>
 <style>#turn{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:9;background:#24164a;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#turn>*+*{margin-top:16px}#turn i{width:92px;height:52px;border:5px solid #ffd23e;border-radius:11px}@media(orientation:portrait) and (max-width:700px){#turn{display:flex}}</style>
 <div id="turn"><i></i><h2>Turn your phone sideways</h2><p>If the screen doesn't turn, switch on auto-rotate.</p><button class="go" id="full">Full screen</button></div>
