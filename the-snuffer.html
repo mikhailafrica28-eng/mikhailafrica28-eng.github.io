@@ -76,7 +76,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
 <section class="scr solid" id="settings"><div class="wrap"><div class="head"><h2>How to play</h2><button class="line" data-go="title">Back</button></div>
 <p style="margin-top:0">Drag on the move side of the screen to walk. Push the stick all the way to run, but running makes noise. The big button picks up, lights, hides and opens. The small button is your torch.</p>
-<p>Keep the torch on the Snuffer and it burns away for a while. That eats the battery fast. A torch that is switched off slowly recovers. When wall lamps go out near you, or the bell gets louder, it is close. Hide in a wardrobe before it sees you.</p>
+<p>Keep the torch on the Snuffer and it burns away for a while. That eats the battery fast. A torch that is switched off slowly recovers. You can only see where the torch points, so turn around often. It gives no warning. You may hear its bell far away, but it goes quiet when it is close. Hide in a wardrobe before it sees you.</p>
 <p>With 2 players, hold the phone sideways to sit side by side, or lay it flat between you to face each other. If one of you is snuffed out, the other can hold the big button to relight them.</p>
 <div id="sets"></div><div class="opt"><p>Brightness</p><input type="range" id="bright" min="0" max="100" aria-label="Brightness"></div></div></section>
 
@@ -328,7 +328,7 @@ function build(o){const r=rng(o.seed),C=o.cols,R=o.rows,cw=[],rh=[];let W=1,H=1;
   const n=3+(q.w*q.h/11|0);for(let t=0;t<n*3&&t<18;t++){const k=th.furn[r()*th.furn.length|0];put(k,ri(q.x,q.x+q.w-1),FURN[k][2]?q.y:ri(q.y+(r()<.4?0:1),q.y+q.h-1))}}
  // wall lamps and pictures
  m.lights=[];for(const q of m.rooms){const xs=[];for(let x=q.x;x<q.x+q.w;x++)if(face(x,q.y)&&!used.has(idx(x,q.y-1)))xs.push(x);const pick=()=>xs.splice(r()*xs.length|0,1)[0];
-  if(xs.length&&r()<.6)m.lights.push({x:pick()+.5,y:q.y-.45,kind:'sconce',on:true,r:3.2,snuff:true});
+  if(xs.length&&r()<.6)m.lights.push({x:pick()+.5,y:q.y-.45,kind:'sconce',on:true,r:1.5,snuff:true});
   for(let i=0;i<2&&xs.length;i++){const x=pick();if(r()<.75)m.decor.push({k:q.j==0&&r()<.6?'window':'portrait',x,y:q.y-1})}}
  // things to find
  reach();const spot=q=>{for(let t=0;t<80;t++){const x=ri(q.x,q.x+q.w-1),y=ri(q.y,q.y+q.h-1),i=idx(x,y);if(D[i]<9999&&!m.solid[i]&&!keep[i]){keep[i]=1;return{x:x+.5,y:y+.5}}}
@@ -336,7 +336,7 @@ function build(o){const r=rng(o.seed),C=o.cols,R=o.rows,cw=[],rh=[];let W=1,H=1;
  const sh=m.rooms.filter(q=>q!=sr);for(let i=sh.length-1;i>0;i--){const k=r()*(i+1)|0;[sh[i],sh[k]]=[sh[k],sh[i]]}let ro=0;const nx=()=>sh[ro++%sh.length];
  m.items=[];
  if(o.obj=='collect')for(let i=0;i<o.n;i++)m.items.push({k:o.item,need:1,...spot(nx())});
- if(o.obj=='light')for(let i=0;i<o.n;i++){const p=spot(nx());m.lights.push({...p,kind:o.lamp?'lamp':'candle',need:1,on:false,r:o.lamp?5.5:4,snuff:!o.lamp,lit:0})}
+ if(o.obj=='light')for(let i=0;i<o.n;i++){const p=spot(nx());m.lights.push({...p,kind:o.lamp?'lamp':'candle',need:1,on:false,r:o.lamp?3.4:2.4,snuff:!o.lamp,lit:0})}
  (o.pages||[]).forEach(p=>m.items.push({k:'page',page:p,...spot(nx())}));
  for(let i=0;i<o.bat;i++)m.items.push({k:'battery',...spot(nx())});if(o.match)m.items.push({k:'match',...spot(nx())});
  m.spot=q=>spot(q);for(const l of m.lights)l.path=null;
@@ -363,7 +363,7 @@ function goalText(){const g=G,c=g.cfg;if(c.obj=='survive'){const s=Math.max(0,Ma
  if(g.open)return c.finale?'Go to him':'Get to the door';return`${c.obj=='collect'?ITEMS[c.item][0]:c.lamp?'Lamps':'Candles'} ${g.done}/${g.need}`}
 function move(e,dx,dy,r=.27){const m=G.m,W=m.W,hit=(x,y)=>m.solid[(y-r|0)*W+(x-r|0)]||m.solid[(y-r|0)*W+(x+r|0)]||m.solid[(y+r|0)*W+(x-r|0)]||m.solid[(y+r|0)*W+(x+r|0)];
  if(dx&&!hit(e.x+dx,e.y))e.x+=dx;if(dy&&!hit(e.x,e.y+dy))e.y+=dy}
-function progress(p){G.done++;G.idle=0;const g=G,c=g.cfg;if(c.after&&g.done>=c.after)g.M.forEach(m=>{if(m.t>1e6){m.t=2.5;setTimeout(()=>G==g&&(S.bell(.6,0),g.P.forEach(q=>say(q,'A bell, somewhere in the house',3))),900)}});
+function progress(p){G.done++;G.idle=0;const g=G,c=g.cfg;if(c.after&&g.done>=c.after)g.M.forEach(m=>{if(m.t>1e6){m.t=2.5;setTimeout(()=>G==g&&S.bell(.3,0),900)}});
  if(g.done>=g.need){g.open=true;S.open();buzz(80);g.m.lights.forEach(l=>{if(l.kind=='sconce')l.on=true});if(c.finale){g.M.forEach((m,i)=>{m.st=i?'gone':'kneel';m.t=1e9;m.x=g.m.exit.x;m.y=g.m.exit.y+.7;m.burn=0})}
   g.P.forEach(q=>say(q,c.finale?'The ringing has stopped. He is waiting.':'A door has opened. Follow the arrow.',4))}}
 // what the big button does right now
@@ -393,14 +393,13 @@ function update(dt){const g=G,m=g.m,c=g.cfg;g.time+=dt;g.idle+=dt;
   for(let k=m.items.length-1;k>=0;k--){const it=m.items[k];if((it.k=='battery'||it.k=='match')&&hyp(it.x-p.x,it.y-p.y)<.7){if(it.k=='battery'){if(p.bat>92)continue;p.bat=Math.min(100,p.bat+50);say(p,'Battery')}else{g.matches++;say(p,'A spare match. One more life.',3)}m.items.splice(k,1);S.get()}}}
  for(const k of g.M){monster(k,dt);if(G!=g||mode!='play')return;if(k.st!='gone'&&k.st!='kneel')for(const p of g.P)danger=Math.max(danger,1-hyp(k.x-p.x,k.y-p.y)/9)}
  danger=clamp(danger,0,1);g.danger+=(danger-g.danger)*Math.min(1,dt*3);
- if(tens&&A)tens.gain.setTargetAtTime(g.M.some(k=>k.st=='chase')?.09:g.danger*.035,A.currentTime,.3);
- g.heart-=dt;if(g.heart<0){g.heart=1.15-g.danger*.65;if(g.danger>.12)S.heart(g.danger*.55)}
+  g.heart-=dt;if(g.heart<0){g.heart=1.15-g.danger*.65;}
  // things that are not there
  g.ghostT-=dt;if(g.ghost){const q=g.ghost;q.t-=dt;const p=q.p;let d=Math.atan2(q.y-p.y,q.x-p.x)-p.a;d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));if(p.torch&&d<.35&&!q.seen){q.seen=1;q.t=.55;S.sting();if(SV.scare)g.shake=.25}if(q.t<0)g.ghost=null}
  else if(g.ghostT<0){g.ghostT=rnd(24,48);const p=g.P[Math.random()*g.P.length|0];if(Math.random()<.35)S.whisper();else if(!p.down&&!p.hid)for(let t=0;t<12;t++){const a=p.a+rnd(-.9,.9),d=rnd(3.5,6),x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d,i=(y|0)*m.W+(x|0);if(x>0&&y>0&&x<m.W&&y<m.H&&!m.solid[i]&&sees(m,p.x,p.y,x,y)){g.ghost={x,y,t:5,p,kid:c.theme=='nursery'||Math.random()<.4};break}}}
  for(const p of g.P)p.inp.actP=p.inp.torP=false}
 
-function lit(p,k){if(p.down||p.hid||!p.torch)return false;const d=hyp(k.x-p.x,k.y-.3-p.y);if(d>6.5)return false;let a=Math.atan2(k.y-.3-p.y,k.x-p.x)-p.a;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return(a<.42||d<1)&&sees(G.m,p.x,p.y,k.x,k.y)}
+function lit(p,k){if(p.down||p.hid||!p.torch)return false;const d=hyp(k.x-p.x,k.y-.3-p.y);if(d>6.5)return false;let a=Math.atan2(k.y-.3-p.y,k.x-p.x)-p.a;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));return(a<.52||d<.7)&&sees(G.m,p.x,p.y,k.x,k.y)}
 function appear(k){const g=G,m=g.m;let best=null,bs=-1;for(let t=0;t<40;t++){const q=m.rooms[Math.random()*m.rooms.length|0],x=q.x+(Math.random()*q.w|0)+.5,y=q.y+(Math.random()*q.h|0)+.5;if(m.solid[(y|0)*m.W+(x|0)])continue;let d=99,v=0;for(const p of g.P){d=Math.min(d,hyp(p.x-x,p.y-y));v=v||sees(m,p.x,p.y,x,y)}const s=Math.min(d,11)-(v?6:0)+Math.random();if(s>bs){bs=s;best=[x,y]}}
  if(best){k.x=best[0];k.y=best[1];k.st=k.human?'you':'wander';k.f=null;k.burn=0;k.toll=.5;if(k.human){k.msg='Back again';k.msgT=2}}}
 function goTo(k,x,y){k.f=flow(G.m,x,y);k.tx=x;k.ty=y}
@@ -412,14 +411,14 @@ function monster(k,dt){const g=G,m=g.m,c=g.cfg;k.ph+=dt;if(k.st=='kneel')return;
  let b=false;for(const p of g.P)if(p.safe<2.5&&lit(p,k)){b=true;p.bat=Math.max(0,p.bat-dt*6.5);k.by=p}
  if(b){k.burn+=dt/g.fear.burn;if(Math.random()<dt*9)S.burn()}else k.burn=Math.max(0,k.burn-dt*.45);
  if(k.burn>=1){k.st='gone';k.t=k.human?6:rnd(9,13)*(c.fear==2?.7:1);k.burn=0;S.die();buzz([40,30,80]);g.P.forEach(p=>say(p,'It burned away. It will be back.'));if(k.human){k.msg='Burned. Wait in the dark.';k.msgT=5}return}
- k.toll-=dt;if(k.toll<0){let d=99,px=0;for(const p of g.P){const q=hyp(p.x-k.x,p.y-k.y);if(q<d){d=q;px=k.x-p.x}}S.bell(clamp(.75-d/22,.04,.6),px/8,k.shadow?146:174);k.toll=k.st=='chase'?1.1:3.2}
+ k.toll-=dt;if(k.toll<0){let d=99,px=0;for(const p of g.P){const q=hyp(p.x-k.x,p.y-k.y);if(q<d){d=q;px=k.x-p.x}}if(d>8&&k.st!='chase')S.bell(clamp(.5-d/40,.04,.3),px/8,k.shadow?146:174);k.toll=4.5}
  const slow=b?.38:1;
  // put out nearby flames
  for(const l of m.lights)if(l.on&&l.snuff&&!g.open||l.on&&l.kind=='sconce'){const d=hyp(l.x-k.x,l.y-k.y);if(l.kind=='sconce'?d<2.6:d<1.15&&g.time-l.lit>6){l.on=false;S.hiss();if(l.need){g.done--;g.P.forEach(p=>say(p,'He put a candle out'))}}}
  if(k.human){human(k,dt,slow)}else{
  // senses
  let tg=null,bd=99;for(const p of g.P){if(p.down||p.safe>0||p.hid&&!p.found)continue;const d=hyp(p.x-k.x,p.y-k.y);const r=(p.torch?8.5:4.2)*g.fear.see;if(d<bd&&(d<r&&sees(m,k.x,k.y,p.x,p.y)||p.found&&p.hid)){bd=d;tg=p}}
- if(tg){if(k.st!='chase'){S.sting();buzz(60);say(tg,'RUN',1)}k.st='chase';k.tg=tg;k.lost=0;k.ft-=dt;if(k.ft<0||!k.f){k.ft=.25;goTo(k,tg.x,tg.y)}}
+ if(tg){k.st='chase';k.tg=tg;k.lost=0;k.ft-=dt;if(k.ft<0||!k.f){k.ft=.25;goTo(k,tg.x,tg.y)}}
  else if(k.st=='chase'){k.lost+=dt;const p=k.tg;k.ft-=dt;if(k.lost<1.4&&!p.hid&&!p.down&&k.ft<0){k.ft=.3;goTo(k,p.x,p.y)}if(k.lost>1.4||p.hid||p.down){k.st='search';k.n=2}}
  else{for(const p of g.P)if(!p.down&&p.safe<=0&&p.noise&&hyp(p.x-k.x,p.y-k.y)<p.noise*g.fear.see&&!(k.st=='search'&&k.n>1)){k.st='search';k.n=2;goTo(k,p.x,p.y)}}
  const sp=k.st=='chase'?k.sp+(c.obj=='survive'?Math.min(.5,g.time/300):0):k.st=='search'?2.5:1.9;
@@ -432,8 +431,8 @@ function monster(k,dt){const g=G,m=g.m,c=g.cfg;k.ph+=dt;if(k.st=='kneel')return;
  if(k.st=='gone')return;
  for(const p of g.P)if(!p.down&&p.safe<=0&&(!p.hid||p.found)&&hyp(p.x-k.x,p.y-k.y)<(k.human&&k.dash>0?.95:.72)&&sees(m,k.x,k.y,p.x,p.y)){caught(p,k);return}}
 function human(k,dt,slow){const i=k.inp;k.msgT-=dt;k.cd-=dt;k.scd-=dt;k.sense-=dt;if(k.stun>0){k.stun-=dt;i.actP=i.torP=false;return}
- if(i.actP&&k.cd<=0){const near=G.P.find(p=>p.hid&&hyp(p.x-k.x,p.y-k.y)<1.3);if(near){near.found=true;k.cd=3}else{k.dash=.38;k.cd=5;S.sting()}}
- if(i.torP&&k.scd<=0){k.sense=2.5;k.scd=11;S.bell(.5,0,220);G.P.forEach(p=>say(p,'It knows where you are',2))}
+ if(i.actP&&k.cd<=0){const near=G.P.find(p=>p.hid&&hyp(p.x-k.x,p.y-k.y)<1.3);if(near){near.found=true;k.cd=3}else{k.dash=.38;k.cd=5}}
+ if(i.torP&&k.scd<=0){k.sense=2.5;k.scd=11;}
  k.dash-=dt;const l=Math.min(1,hyp(i.mx,i.my));if(l>.12)k.a=Math.atan2(i.my,i.mx);const sp=(k.dash>0?7.5:3.15*l)*slow;if(sp>.1)move(k,Math.cos(k.a)*sp*dt,Math.sin(k.a)*sp*dt);k.st=G.P.some(p=>!p.hid&&hyp(p.x-k.x,p.y-k.y)<5&&sees(G.m,k.x,k.y,p.x,p.y))?'chase':'you';i.actP=i.torP=false}
 function caught(p,k){const g=G;p.scare=1.15;p.hid=null;p.found=false;g.shake=.6;S.scare();buzz([200,60,300]);
  const away=()=>g.M.forEach((q,i)=>{if(q.t<1e6||q.st!='gone'){q.st='gone';q.t=(q.human?5:8)+i*6;q.burn=0;q.f=null}});
@@ -463,20 +462,19 @@ function drawView(v){const g=G,m=g.m,e=v.e,me=!!e.human,TS=clamp(Math.min(v.w,v.
  L.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
  // light
  const q=.34,lw=Math.ceil(v.w*q),lh=Math.ceil(v.h*q);if(LC.width!=lw||LC.height!=lh){LC.width=lw;LC.height=lh}
- const dark=me?.62:clamp(.985-SV.bright/100*.22,.7,1);lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='copy';lx.fillStyle=me?`rgba(40,4,10,${dark})`:`rgba(9,3,9,${dark})`;lx.fillRect(0,0,lw,lh);lx.globalCompositeOperation='destination-out';lx.setTransform(q*TS,0,0,q*TS,ox*q,oy*q);
+ const dark=me?.62:clamp(1-SV.bright/100*.05,.9,1);lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='copy';lx.fillStyle=me?`rgba(40,4,10,${dark})`:`rgba(9,3,9,${dark})`;lx.fillRect(0,0,lw,lh);lx.globalCompositeOperation='destination-out';lx.setTransform(q*TS,0,0,q*TS,ox*q,oy*q);
  const near=(x,y,r)=>x+r>X0&&x-r<X1&&y+r>Y0&&y-r<Y1;
  for(const l of m.lights)if(l.on&&near(l.x,l.y,l.r)){l.path||=lightPath(m,l.x,l.kind=='sconce'?l.y+.6:l.y,0,TAU,64,l.r);lx.fillStyle=glow(lx,l.x,l.y,l.r*(1+Math.sin(T*11+l.x)*.03),.85);lx.fill(l.path)}
  if(g.open&&!g.cfg.finale&&near(m.exit.x,m.exit.y,3)){lx.fillStyle=glow(lx,m.exit.x,m.exit.y-.3,3,.95);lx.beginPath();lx.arc(m.exit.x,m.exit.y-.3,3,0,TAU);lx.fill()}
  for(const p of g.P){if(!near(p.x,p.y,8))continue;if(p.down){if(!me){lx.fillStyle=glow(lx,p.x,p.y,1.3,.45);lx.beginPath();lx.arc(p.x,p.y,1.3,0,TAU);lx.fill()}continue}
-  const R=p.hid?1.6:2.3;lx.fillStyle=glow(lx,p.x,p.y-.3,R,p.hid?.45:.7);lx.fill(lightPath(m,p.x,p.y-.1,0,TAU,44,R));
-  if(p.torch&&!p.hid){let md=9;for(const k of g.M)if(k.st!='gone')md=Math.min(md,hyp(k.x-p.x,k.y-p.y));const fl=md<7&&Math.sin(T*31+p.i)*Math.sin(T*17)>.55+md*.06?.35:1,low=p.bat<15?.6+.3*Math.sin(T*20):1,a=fl*low*.98;
-   for(const[h,al]of[[.5,.45],[.36,.9]]){const pa=lightPath(m,p.x,p.y-.2,p.a-h,p.a+h,46,7.6);lx.fillStyle=glow(lx,p.x,p.y-.2,7.6,a*al);lx.fill(pa);if(h<.4){c.save();c.globalAlpha=.11*a;c.fillStyle='#ffd28a';c.fill(pa);c.restore()}}}}
+  const R=p.hid?1.5:p.torch?.95:1.5;lx.fillStyle=glow(lx,p.x,p.y-.3,R,p.hid?.45:p.torch?.75:.6);lx.fill(lightPath(m,p.x,p.y-.1,0,TAU,44,R));
+  if(p.torch&&!p.hid){const fl=1,low=p.bat<15?.6+.3*Math.sin(T*20):1,a=fl*low*.98;
+   for(const[h,al]of[[.62,.5],[.5,.95]]){const pa=lightPath(m,p.x,p.y-.2,p.a-h,p.a+h,46,7.6);lx.fillStyle=glow(lx,p.x,p.y-.2,7.6,a*al);lx.fill(pa);if(h<.6){c.save();c.globalAlpha=.11*a;c.fillStyle='#ffd28a';c.fill(pa);c.restore()}}}}
  c.restore();c.imageSmoothingEnabled=true;c.drawImage(LC,0,0,lw,lh,0,0,lw/q,lh/q);
  // glints so things can be found in the dark
  const SX=x=>x*TS+ox,SY=y=>y*TS+oy;
- if(!me)for(const i of m.items){const d=hyp(i.x-e.x,i.y-e.y);if(d<7&&sees(m,e.x,e.y,i.x,i.y)){const a=(.35+.35*Math.sin(T*3+i.x*4))*(1-d/8);c.globalAlpha=Math.max(0,a);const X=SX(i.x),Y=SY(i.y)-10,r=7;poly(c,[X,Y-r,X+1.5,Y-1.5,X+r,Y,X+1.5,Y+1.5,X,Y+r,X-1.5,Y+1.5,X-r,Y,X-1.5,Y-1.5],i.need||i.page!=null?'#ffe9b8':'#9fd8bd')}}
+ if(!me)for(const i of m.items){const d=hyp(i.x-e.x,i.y-e.y);let da=Math.atan2(i.y-e.y,i.x-e.x)-e.a;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));if(d<7&&(d<1.2||e.torch&&da<.6)&&sees(m,e.x,e.y,i.x,i.y)){const a=(.35+.35*Math.sin(T*3+i.x*4))*(1-d/8);c.globalAlpha=Math.max(0,a);const X=SX(i.x),Y=SY(i.y)-10,r=7;poly(c,[X,Y-r,X+1.5,Y-1.5,X+r,Y,X+1.5,Y+1.5,X,Y+r,X-1.5,Y+1.5,X-r,Y,X-1.5,Y-1.5],i.need||i.page!=null?'#ffe9b8':'#9fd8bd')}}
  c.globalAlpha=1;
- if(!me)for(const k of g.M)if(k.st=='chase'&&sees(m,e.x,e.y,k.x,k.y)&&hyp(k.x-e.x,k.y-e.y)<9){for(const s of[-.1,.1])oval(c,SX(k.x+s),SY(k.y-1.25),TS*.04,TS*.035,'#ff3b24')}
  // direction arrow
  const PX=SX(e.x),PY=SY(e.y-.4),arrow=(x,y,f,al)=>{const a=Math.atan2(y-e.y,x-e.x);c.save();c.globalAlpha=al*(.7+.3*Math.sin(T*4));c.translate(PX+Math.cos(a)*TS*1.55,PY+Math.sin(a)*TS*1.55);c.rotate(a);poly(c,[12,0,-7,-9,-3,0,-7,9],f);c.restore()};
  if(me){if(e.sense>0)for(const p of g.P)arrow(p.x,p.y,'#ff5a3c',1)}
@@ -484,7 +482,7 @@ function drawView(v){const g=G,m=g.m,e=v.e,me=!!e.human,TS=clamp(Math.min(v.w,v.
   if(g.open)arrow(g.cfg.finale?g.M[0].x:m.exit.x,m.exit.y,'#ffe9b8',1);
   else if(g.idle>40&&!g.vs){const o=[...m.items.filter(i=>i.need),...m.lights.filter(l=>l.need&&!l.on)].sort((a,b)=>hyp(a.x-e.x,a.y-e.y)-hyp(b.x-e.x,b.y-e.y))[0];if(o)arrow(o.x,o.y,'#ffe9b8',.6)}}
  // edge of fear
- const D=e.human?0:g.danger;{const gr=c.createRadialGradient(v.w/2,v.h/2,Math.min(v.w,v.h)*.35,v.w/2,v.h/2,hyp(v.w,v.h)*.55);gr.addColorStop(0,'#0000');gr.addColorStop(1,`rgba(${90*D|0},0,${10*D|0},${.55+D*.35})`);c.fillStyle=gr;c.fillRect(0,0,v.w,v.h)}
+ const D=0;{const gr=c.createRadialGradient(v.w/2,v.h/2,Math.min(v.w,v.h)*.35,v.w/2,v.h/2,hyp(v.w,v.h)*.55);gr.addColorStop(0,'#0000');gr.addColorStop(1,`rgba(${90*D|0},0,${10*D|0},${.55+D*.35})`);c.fillStyle=gr;c.fillRect(0,0,v.w,v.h)}
  if(e.hid){c.fillStyle='#0a0406';for(let y=0;y<v.h;y+=34)c.fillRect(0,y,v.w,19)}
  hud(c,v,e,me);
  if(e.scare>0)face(c,v,e.scare);
@@ -493,7 +491,7 @@ const F=(s,w=700)=>`${w} ${s}px 'Alegreya Sans',system-ui,sans-serif`;
 function hud(c,v,e,me){const g=G;c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#f0e2c4';c.font=F(19,800);c.fillText(me?(g.cfg.obj=='survive'?goalText():'Catch them: '+g.matches+' left'):goalText(),16,32);
  if(!me){box(c,16,42,74,13,'#0008',3);box(c,90,45,4,7,'#f0e2c4');c.strokeStyle='#f0e2c4';c.lineWidth=2;c.strokeRect(17,43,72,11);box(c,19,45,68*e.bat/100,7,e.bat<20?'#e2452f':'#f0e2c4');
   for(let i=0;i<g.matches;i++){box(c,104+i*13,44,3.5,13,'#d9b98a');oval(c,105.7+i*13,42,3.6,4.6,'#e2452f')}}
- if(e.msgT>0){const big=e.msg=='RUN';c.globalAlpha=clamp(e.msgT*2,0,1);c.textAlign='center';c.font=big?`800 64px 'Grenze Gotisch',serif`:F(19);const y=v.h*(v.h>v.w*1.3?.2:.27);const ws=e.msg.split(' ');let ln='',ls=[];for(const w of ws){if(c.measureText(ln+w).width>v.w-50){ls.push(ln);ln=''}ln+=w+' '}ls.push(ln);c.lineWidth=5;c.strokeStyle='#14080d';c.lineJoin='round';ls.forEach((s,i)=>{c.strokeText(s.trim(),v.w/2,y+i*23);c.fillStyle=big?'#ff4a30':'#fff3d8';c.fillText(s.trim(),v.w/2,y+i*23)});c.globalAlpha=1}
+ if(e.msgT>0){const big=false;c.globalAlpha=clamp(e.msgT*2,0,1);c.textAlign='center';c.font=big?`800 64px 'Grenze Gotisch',serif`:F(19);const y=v.h*(v.h>v.w*1.3?.2:.27);const ws=e.msg.split(' ');let ln='',ls=[];for(const w of ws){if(c.measureText(ln+w).width>v.w-50){ls.push(ln);ln=''}ln+=w+' '}ls.push(ln);c.lineWidth=5;c.strokeStyle='#14080d';c.lineJoin='round';ls.forEach((s,i)=>{c.strokeText(s.trim(),v.w/2,y+i*23);c.fillStyle=big?'#ff4a30':'#fff3d8';c.fillText(s.trim(),v.w/2,y+i*23)});c.globalAlpha=1}
  if(e.down){c.textAlign='center';c.fillStyle='#f0e2c4';c.font=F(18);c.fillText('Snuffed out. Wait for your partner.',v.w/2,v.h*.7);return}
  const b=btns(v),st=v.st,s0=st?{x:st.x0,y:st.y0}:b.stick;c.lineWidth=2;
  c.globalAlpha=st?.75:.35;c.strokeStyle='#f0e2c4';c.beginPath();c.arc(s0.x,s0.y,46,0,TAU);c.stroke();if(!me&&e.stam<1){c.lineWidth=5;c.strokeStyle=e.tired?'#e2452f':'#f0e2c4';c.beginPath();c.arc(s0.x,s0.y,52,-1.57,-1.57+TAU*e.stam);c.stroke()}
